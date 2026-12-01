@@ -36,6 +36,8 @@ import android.content.IntentFilter;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
@@ -920,6 +922,44 @@ public class NotificationListener extends NotificationListenerService {
             }
         }
 
+        // Fallback: use large icon (e.g. WhatsApp contact photo) when no attachment/picture.
+        if (notificationSpec.getPicturePath() == null) {
+            Bitmap largeIconBmp = null;
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    final Icon largeIcon = notification.getLargeIcon();
+                    if (largeIcon != null) {
+                        final Drawable d = largeIcon.loadDrawable(this);
+                        if (d != null) {
+                            final int w = Math.max(1, d.getIntrinsicWidth() > 0 ? d.getIntrinsicWidth() : 96);
+                            final int h = Math.max(1, d.getIntrinsicHeight() > 0 ? d.getIntrinsicHeight() : 96);
+                            largeIconBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                            final Canvas c = new Canvas(largeIconBmp);
+                            d.setBounds(0, 0, w, h);
+                            d.draw(c);
+                        }
+                    }
+                } else {
+                    //noinspection deprecation
+                    largeIconBmp = notification.largeIcon;
+                }
+                if (largeIconBmp != null) {
+                    File pictureFile = new File(this.notificationPictureCacheDirectory, String.valueOf(notificationSpec.getId()) + "_large");
+                    try (FileOutputStream fos = new FileOutputStream(pictureFile)) {
+                        largeIconBmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                        notificationSpec.setPicturePath(pictureFile.getAbsolutePath());
+                        LOG.debug("Using notification large icon as picture for {}", notificationSpec.getSourceAppId());
+                    }
+                }
+            } catch (Exception e) {
+                LOG.debug("Failed to extract notification large icon: {}", e.getMessage());
+            } finally {
+                if (largeIconBmp != null && (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)) {
+                    largeIconBmp.recycle();
+                }
+            }
+        }
+
         if (notificationSpec.getType() == NotificationType.COL_REMINDER
                 && notificationSpec.getBody() == null
                 && notificationSpec.getTitle() != null) {
@@ -1151,6 +1191,15 @@ public class NotificationListener extends NotificationListenerService {
          * necessary for NotificationListenerService
          */
         if (!DeviceCommunicationService.isRunning(this)) {
+            // getRunningServices is unreliable on newer Android; allow if any device is initialized.
+            try {
+                for (nodomain.freeyourgadget.gadgetbridge.impl.GBDevice d : GBApplication.app().getDeviceManager().getDevices()) {
+                    if (d.isInitialized()) {
+                        LOG.debug("DeviceCommunicationService.isRunning false but device initialized; allowing notification");
+                        return false;
+                    }
+                }
+            } catch (Exception ignored) {}
             LOG.trace("Service is not running, ignoring notification");
             return true;
         }
