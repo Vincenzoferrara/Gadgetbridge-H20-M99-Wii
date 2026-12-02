@@ -26,6 +26,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import nodomain.freeyourgadget.gadgetbridge.devices.DeviceCoordinator;
+import nodomain.freeyourgadget.gadgetbridge.devices.nintendowii.WiiBalanceBoardCoordinator;
 import nodomain.freeyourgadget.gadgetbridge.impl.GBDevice;
 import nodomain.freeyourgadget.gadgetbridge.service.DeviceCommunicationService;
 
@@ -52,20 +53,41 @@ public class BluetoothPairingRequestReceiver extends BroadcastReceiver {
         }
 
         GBDevice gbDevice = null;
+        DeviceCoordinator coordinator = null;
         try {
             gbDevice = service.getDeviceByAddress(device.getAddress());
-
-            DeviceCoordinator coordinator = gbDevice.getDeviceCoordinator();
-            try {
-                if (coordinator.getBondingStyle() == DeviceCoordinator.BONDING_STYLE_NONE) {
-                    LOG.info("Aborting unwanted pairing request");
-                    abortBroadcast();
-                }
-            } catch (Exception e) {
-                LOG.warn("Could not abort pairing request process");
-            }
-        } catch (DeviceCommunicationService.DeviceNotFoundException e) {
-            LOG.warn("exception in onReceive", e);
+            coordinator = gbDevice.getDeviceCoordinator();
+        } catch (Exception ignored) {
         }
+
+        // The Wii Balance Board has no keypad: it expects the host address, reversed byte-wise,
+        // as its pairing PIN. Answer for it and swallow the system PIN dialog.
+        if (coordinator instanceof WiiBalanceBoardCoordinator || isWiiBalanceBoardName(device.getName())) {
+            final byte[] pin = WiiBalanceBoardCoordinator.getPairingPin(context);
+            if (pin == null) {
+                LOG.warn("Wii Balance Board pairing: could not determine local Bluetooth address");
+                return;
+            }
+            try {
+                LOG.info("Wii Balance Board pairing: setting PIN ({})", device.setPin(pin));
+                abortBroadcast();
+            } catch (Exception e) {
+                LOG.warn("Could not set Wii Balance Board pairing PIN", e);
+            }
+            return;
+        }
+
+        try {
+            if (coordinator != null && coordinator.getBondingStyle() == DeviceCoordinator.BONDING_STYLE_NONE) {
+                LOG.info("Aborting unwanted pairing request");
+                abortBroadcast();
+            }
+        } catch (Exception e) {
+            LOG.warn("Could not abort pairing request process");
+        }
+    }
+
+    private static boolean isWiiBalanceBoardName(final String name) {
+        return name != null && name.startsWith("Nintendo RVL-WBC");
     }
 }

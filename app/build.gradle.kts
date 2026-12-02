@@ -315,6 +315,9 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.ahocorasick)
 
+    // Hidden API access (Bluetooth HID host control for the Wii Balance Board)
+    implementation(libs.hidden.api.bypass)
+
     // Generator Subprojects (via consumable configurations)
     "generatedGbDao"(project(path = ":GBDaoGenerator", configuration = "generatedGbDao"))
     "generatedFit"(project(path = ":FitCodeGenerator", configuration = "generatedFit"))

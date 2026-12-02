@@ -205,6 +205,13 @@ class DeviceReceiversManager {
         ContextCompat.registerReceiver(service, deviceSettingsReceiver, deviceSettingsIntentFilter, ContextCompat.RECEIVER_EXPORTED);
         globalReceivers.add(deviceSettingsReceiver);
 
+        if (mBlueToothPairingRequestReceiver == null) {
+            mBlueToothPairingRequestReceiver = new BluetoothPairingRequestReceiver(service);
+            IntentFilter pairingFilter = new IntentFilter(BluetoothDevice.ACTION_PAIRING_REQUEST);
+            pairingFilter.setPriority(IntentFilter.SYSTEM_HIGH_PRIORITY);
+            ContextCompat.registerReceiver(service, mBlueToothPairingRequestReceiver, pairingFilter, ContextCompat.RECEIVER_EXPORTED);
+        }
+
         final DeviceAlarmReceiver deviceAlarmReceiver = new DeviceAlarmReceiver();
         ContextCompat.registerReceiver(service, deviceAlarmReceiver, deviceAlarmReceiver.buildFilter(), ContextCompat.RECEIVER_EXPORTED);
         globalReceivers.add(deviceAlarmReceiver);

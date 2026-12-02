@@ -283,6 +283,7 @@ import nodomain.freeyourgadget.gadgetbridge.devices.garmin.watches.vivosport.Gar
 import nodomain.freeyourgadget.gadgetbridge.devices.generic_headphones.GenericHeadphonesCoordinator;
 import nodomain.freeyourgadget.gadgetbridge.devices.generic_hr.GenericHeartRateCoordinator;
 import nodomain.freeyourgadget.gadgetbridge.devices.generic_scale.GenericWeightScaleCoordinator;
+import nodomain.freeyourgadget.gadgetbridge.devices.nintendowii.WiiBalanceBoardCoordinator;
 import nodomain.freeyourgadget.gadgetbridge.devices.gloryfit.watches.BlackviewR3MaxCoordinator;
 import nodomain.freeyourgadget.gadgetbridge.devices.gloryfit.watches.ColmiP10Coordinator;
 import nodomain.freeyourgadget.gadgetbridge.devices.gloryfit.watches.D3Coordinator;
@@ -1367,6 +1368,7 @@ public enum DeviceType {
     COOSPO_H808S(CoospoH808SCoordinator::new),
     KEEPHEALTH_C60(C60DeviceCoordinator::new),
     GENERIC_WEIGHT_SCALE(GenericWeightScaleCoordinator::new),
+    WII_BALANCE_BOARD(WiiBalanceBoardCoordinator::new),
     SOLARFLOW(SolarFlowDeviceCoordinator::new),
     SANITAS_SBM_67(SanitasSBM67Coordinator::new),
     SILVERCREST_SBM_67(SilverCrestSBM67Coordinator::new),
